@@ -9,7 +9,8 @@ Metagenomic analysis
 - [Kraken2](http://ccb.jhu.edu/software/kraken/)
 - [KrakenTools](https://github.com/jenniferlu717/KrakenTools)
 - [Sourmash](https://sourmash.readthedocs.io/en/latest/)
-- [Pectobacterium custom-made Database](https://doi.org/10.6084/m9.figshare.26357359) 
+- [Pectobacterium custom-made Database](https://doi.org/10.6084/m9.figshare.26357359)
+- [Pectobacterium_Verticillum_Database](https://doi.org/10.26207/sh73-wj02)
 
 Map host genome and remove mapped reads
 - [BWA](https://github.com/lh3/bwa)
@@ -116,44 +117,4 @@ N=$(basename $i .fq);sourmash sketch dna -p k=31 ${i}.fq --name $N \
 Compare DB signatures with the metagenomics reads
 ```bash
 for i in $ $N.zip; do N=$(basename $i .zip); sourmash gather -p k=31 $i genomesDB.sbt.zip
-```
-## Remove host reads before metagenomic analysis
-Another option is to remove the host (potato) reads before the analysis
-
-### BWA-mem
-```bash
-cd /BWA-0.7.18/ 
-./bwa index hostgenome.fa
-
-#for paired-end reads
-for i in $(ls metagenomicreads/*.fastq | grep "_R1" | cut -f 1 -d "_"); do \
-N=$(basename $i .fastq); ./bwa mem hostgenome.fa ${i}_R1.fastq ${i}_R2.fastq \
-> $N.sam; done
-#for single-end reads
-for i in *.fastq; do \
-N=$(basename $i .fastq); ./bwa mem hostgenome.fa ${i}.fastq > $N.sam; done
-```
-### Samtools
-The unmapped reads to the potato genome can be extracted from the SAM file. The unmapped reads correspond to the microbial reads.
-1. convert to bam files and sort
-```bash
-module load samtools/1.18
-cd /output-location
-for i in /bwamem-output-location/*.sam; do \
-N=$(basename $i .sam); samtools sort $i -O bam -o $N.bam; done
- ```   
-2. Keeping unmapped reads
-```bash
-for i in *.bam; do \
-N=$(basename $i .bam); samtools view -b -f 4 $i -o $N.unmapped.bam; done
- ```
-3. sort unmapped
-```bash
-for i in *.unmapped.bam; do \
-N=$(basename $i .unmapped.bam); samtools sort $i -n -o $N.sorted.bam; done
- ```
-4. convert bam to fastq files
-```bash
-for i in *.sorted.bam; do \
-N=$(basename $i .sorted.bam); samtools fastq $i > $N.nonpotato.fastq; done
 ```
